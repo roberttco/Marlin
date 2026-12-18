@@ -732,9 +732,10 @@
     #define DEFAULT_KI_LIST {   1.08,   1.08 }
     #define DEFAULT_KD_LIST { 114.00, 114.00 }
   #else
-    #define DEFAULT_KP  32.40
-    #define DEFAULT_KI   2.57
-    #define DEFAULT_KD 102.20
+    //  M301 P28.79 I1.91 D108.51 - from TAZ5 Hexagon 1.0.0.1 firmware default
+    #define DEFAULT_KP  28.79
+    #define DEFAULT_KI   1.91
+    #define DEFAULT_KD 108.51
   #endif
 #else
   #define BANG_MAX 255    // Limit hotend current while in bang-bang mode; 255=full current
@@ -1359,6 +1360,7 @@
  * Override with M92 (when enabled below)
  *                                      X, Y, Z [, I [, J [, K...]]], E0 [, E1[, E2...]]
  */
+//  M92 X100.50 Y100.50 Z1600.00 E833.00 E1800.00 - from TAZ5 Hexagon 1.0.0.1 firmware default
 #define DEFAULT_AXIS_STEPS_PER_UNIT   {100.50, 100.50 , 1600, 833} // <-- changed
 
 /**
@@ -1371,7 +1373,8 @@
  * Override with M203
  *                                      X, Y, Z [, I [, J [, K...]]], E0 [, E1[, E2...]]
  */
-#define DEFAULT_MAX_FEEDRATE          {300,300,3,25} // <-- changed
+// M203 X800.00 Y800.00 Z8.00 E40.00 - from TAZ5 Hexagon 1.0.0.1 firmware defaultlts
+#define DEFAULT_MAX_FEEDRATE          {800,800,8,40} // <-- changed
 
 #define LIMITED_MAX_FR_EDITING        // Limit edit via M203 or LCD to DEFAULT_MAX_FEEDRATE * 2
 #if ENABLED(LIMITED_MAX_FR_EDITING)
@@ -1384,11 +1387,12 @@
  * Override with M201
  *                                      X, Y, Z [, I [, J [, K...]]], E0 [, E1[, E2...]]
  */
-#define DEFAULT_MAX_ACCELERATION      {9000,9000,100,9000} // <-- changed
+//M201 X9000 Y9000 Z100 E10000 - from TAZ5 Hexagon 1.0.0.1 firmware default
+#define DEFAULT_MAX_ACCELERATION      {9000,9000,100,10000} // <-- changed
 
 #define LIMITED_MAX_ACCEL_EDITING     // Limit edit via M201 or LCD to DEFAULT_MAX_ACCELERATION * 2
 #if ENABLED(LIMITED_MAX_ACCEL_EDITING)
-  #define MAX_ACCEL_EDIT_VALUES       { 6000, 6000, 200, 20000 } // ...or, set your own edit limits
+  #define MAX_ACCEL_EDIT_VALUES       { 9000, 9000, 100, 10000 } // ...or, set your own edit limits
 #endif
 
 /**
@@ -1399,8 +1403,9 @@
  *   M204 R    Retract Acceleration
  *   M204 T    Travel Acceleration
  */
+// M204 S500.00 T3000.00 - from TAZ5 Hexagon 1.0.0.1 firmware default - note there is no travel accel for 1.0.0.1
 #define DEFAULT_ACCELERATION          500    // <-- changed: X, Y, Z and E acceleration for printing moves
-#define DEFAULT_RETRACT_ACCELERATION  1500    // E acceleration for retracts
+#define DEFAULT_RETRACT_ACCELERATION  3000    // E acceleration for retracts
 #define DEFAULT_TRAVEL_ACCELERATION   500    // <-- changed: X, Y, Z acceleration for travel (non printing) moves
 
 /**
@@ -1411,9 +1416,10 @@
  * When changing speed and direction, if the difference is less than the
  * value set here, it may happen instantaneously.
  */
+// M205 S0.00 T0.00 B20000 X8.00 Z0.40 E10.00 - from TAZ5 Hexagon 1.0.0.1 firmware default
 #define CLASSIC_JERK // <-- changed
 #if ENABLED(CLASSIC_JERK)
-  #define DEFAULT_XJERK 8 // <-- changed
+#define DEFAULT_XJERK 8 // <-- changed
   #define DEFAULT_YJERK 8 // <-- changed
   #define DEFAULT_ZJERK  0.4 // <-- changed
   #define DEFAULT_EJERK  10 // <-- changed
@@ -1730,7 +1736,7 @@
  *     |    [-]    |
  *     O-- FRONT --+
  */
-#define NOZZLE_TO_PROBE_OFFSET {-50,1,-3.19} // <-- changed: (mm) X, Y, Z distance from Nozzle tip to Probe trigger-point
+#define NOZZLE_TO_PROBE_OFFSET {-51,0,0} // <-- changed: (mm) X, Y, Z distance from Nozzle tip to Probe trigger-point
 
 // Enable and set to use a specific tool for probing. Disable to allow any tool.
 #define PROBING_TOOL 0
@@ -1923,7 +1929,7 @@
 
 // @section homing
 
-//#define NO_MOTION_BEFORE_HOMING // <-- changed: Inhibit movement until all axes have been homed. Also enable HOME_AFTER_DEACTIVATE for extra safety.
+#define NO_MOTION_BEFORE_HOMING // <-- changed: Inhibit movement until all axes have been homed. Also enable HOME_AFTER_DEACTIVATE for extra safety.
 #define HOME_AFTER_DEACTIVATE   // <-- changed: Require rehoming after steppers are deactivated. Also enable NO_MOTION_BEFORE_HOMING for extra safety.
 
 /**
@@ -1936,8 +1942,8 @@
 #define Z_CLEARANCE_FOR_HOMING  5   // <-- changed: (mm) Minimal Z height before homing (G28) for Z clearance above the bed, clamps, ...
                                       // You'll need this much clearance above Z_MAX_POS to avoid grinding.
 
-//#define Z_AFTER_HOMING         10   // (mm) Height to move to after homing (if Z was homed)
-//#define XY_AFTER_HOMING { 10, 10 }  // (mm) Move to an XY position after homing (and raising Z)
+#define Z_AFTER_HOMING         10   // (mm) Height to move to after homing (if Z was homed)
+#define XY_AFTER_HOMING { X_CENTER, Y_CENTER }  // (mm) Move to an XY position after homing (and raising Z)
 
 //#define EVENT_GCODE_AFTER_HOMING "M300 P440 S200"  // Commands to run after G28 (and move to XY_AFTER_HOMING)
 
@@ -1971,15 +1977,15 @@
 // @section geometry
 
 // The size of the printable area
-#define X_BED_SIZE 287.5 // <-- changed
-#define Y_BED_SIZE 276.4 // <-- changed
+#define X_BED_SIZE 280 // <-- changed
+#define Y_BED_SIZE 270 // <-- changed
 
 // Travel limits (linear=mm, rotational=°) after homing, corresponding to endstop positions.
 #define X_MIN_POS -7 // <-- changed
 #define Y_MIN_POS 0
 #define Z_MIN_POS 0
-#define X_MAX_POS 287.5 // <-- changed
-#define Y_MAX_POS 285.4 // 276.4 // <-- changed
+#define X_MAX_POS 289 // 287.5 // <-- changed
+#define Y_MAX_POS 285// 276.4 // <-- changed
 #define Z_MAX_POS 250 // <-- changed
 //#define I_MIN_POS 0
 //#define I_MAX_POS 50
@@ -2444,8 +2450,8 @@
 
 #if ENABLED(Z_SAFE_HOMING)
   #define Z_SAFE_HOMING_X_POINT X_CENTER
-  #define Z_SAFE_HOMING_Y_POINT ((Y_MAX_POS - 14)/ 2)  // 14=front edge of bed to Y_MIN
-  #define Z_SAFE_HOMING_POINT_ABSOLUTE  // Ignore home offsets (M206) for Z homing position
+  #define Z_SAFE_HOMING_Y_POINT Y_CENTER // ((Y_MAX_POS - 14)/ 2)  // 14=front edge of bed to Y_MIN
+  //#define Z_SAFE_HOMING_POINT_ABSOLUTE  // Ignore home offsets (M206) for Z homing position
 #endif
 
 // Homing speeds (linear=mm/min, rotational=°/min)
