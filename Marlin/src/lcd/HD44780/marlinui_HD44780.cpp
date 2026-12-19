@@ -467,7 +467,7 @@ bool MarlinUI::detected() {
         #endif
       );
       #if ENABLED(LCD_I2C_VIKI)
-        if ((slow_bits & (B_MI | B_RI)) && PENDING(millis(), next_button_update_ms)) // LCD clicked
+        if ((slow_bits & (B_MI | B_RI)) && button_update_timer.pending()) // LCD clicked
           slow_bits &= ~(B_MI | B_RI); // Disable LCD clicked buttons if screen is updated
       #endif
       return slow_bits;
@@ -764,7 +764,7 @@ void MarlinUI::draw_status_message(const bool blink) {
 
     // Draw the progress bar if the message has shown long enough
     // or if there is no message set.
-    if (ELAPSED(millis(), progress_bar_ms, PROGRESS_BAR_MSG_TIME) || !has_status()) {
+    if (progress_bar_timer.age() >= PROGRESS_BAR_MSG_TIME || !has_status()) {
       const uint8_t progress = get_progress_percent();
       if (progress > 2) return draw_progress_bar(progress);
     }
@@ -772,7 +772,7 @@ void MarlinUI::draw_status_message(const bool blink) {
   #elif ALL(FILAMENT_LCD_DISPLAY, HAS_MEDIA)
 
     // Alternate Status message and Filament display
-    if (ELAPSED(millis(), next_filament_display)) {
+    if (filament_display_timer.elapsed()) {
       lcd_put_u8str(F("Dia "));
       lcd_put_u8str(ftostr12ns(filwidth.measured_mm));
       lcd_put_u8str(F(" V"));
@@ -903,9 +903,9 @@ void MarlinUI::draw_status_message(const bool blink) {
 
   #if ENABLED(SHOW_ELAPSED_TIME)
     void MarlinUI::drawElapsed() {
-      if (marlin.printJobOngoing()) {
+      const duration_t elapsedt = print_job_timer.duration();
+      if (elapsedt.value) { // Also after the job ends, while the total time is kept
         char buffer[8];
-        const duration_t elapsedt = print_job_timer.duration();
         #if LCD_INFO_SCREEN_STYLE == 0
           const uint8_t timepos = TPOFFSET - elapsedt.toDigital(buffer);
           lcd_put_lchar(timepos - 1, 2, ' ');
@@ -1624,8 +1624,8 @@ void MarlinUI::draw_status_screen() {
           new_char.custom_char_bits[j] = (uint8_t)_BV(i);                   // Char #3 is used for the box right edge
         lcd.createChar(CHAR_EDGE_R, (uint8_t*)&new_char);
 
-        i = x_plot * pixels_per_x_mesh_pnt - suppress_x_offset;
-        j = y_plot_inv * pixels_per_y_mesh_pnt - suppress_y_offset;
+        i = x_plot ? x_plot * pixels_per_x_mesh_pnt - suppress_x_offset : 0;       // Unsigned: don't let the first column wrap to 255
+        j = y_plot_inv ? y_plot_inv * pixels_per_y_mesh_pnt - suppress_y_offset : 0;
         upper_left = pixel_location(i, j);
 
         k = (x_plot + 1) * pixels_per_x_mesh_pnt - 1 - suppress_x_offset;

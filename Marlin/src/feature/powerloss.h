@@ -75,7 +75,7 @@ typedef struct {
 
   // Repeat information
   #if ENABLED(GCODE_REPEAT_MARKERS)
-    Repeat stored_repeat;
+    repeat_state_t stored_repeat;
   #endif
 
   #if HAS_HOME_OFFSET
@@ -164,6 +164,10 @@ class PrintJobRecovery {
 
     #if HAS_PLR_UI_FLAG
       static bool ui_flag_resume;     //!< Flag the UI to show a dialog to Resume (M1000) or Cancel (M1000C)
+    #endif
+
+    #if ENABLED(CREALITY_RTS)
+      static bool recovery_flag;
     #endif
 
     static void init();
