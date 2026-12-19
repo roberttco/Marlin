@@ -840,7 +840,8 @@ void unified_bed_leveling::adjust_mesh_to_mean(const bool cflag, const float off
    *   This attempts to fill in locations closest to the nozzle's start location first.
    */
   void unified_bed_leveling::probe_entire_mesh(const xy_pos_t &nearby, const bool do_ubl_mesh_map, const bool stow_probe, const bool do_furthest) {
-    probe.deploy(); // Deploy before ui.capture() to allow for PAUSE_BEFORE_DEPLOY_STOW
+
+    TERN_(PAUSE_BEFORE_DEPLOY_STOW, probe.deploy());  // Deploy before ui.capture() to allow for PAUSE_BEFORE_DEPLOY_STOW
 
     TERN_(HAS_MARLINUI_MENU, ui.capture());
     TERN_(EXTENSIBLE_UI, ExtUI::onLevelingStart());
@@ -893,12 +894,10 @@ void unified_bed_leveling::adjust_mesh_to_mean(const bool cflag, const float off
       }
       SERIAL_FLUSH(); // Prevent host M105 buffer overrun.
 
-    } while (best.pos.x >= 0 && --count);
+    } while (best.pos.x >= 0 && !marlin.isStopped() && --count);
 
-    if (TERN0(DWIN_LCD_PROUI, hmiFlag.cancel_lev))
+    if (marlin.isStopped() || TERN0(DWIN_LCD_PROUI, hmiFlag.cancel_lev))
       goto EXIT_PROBE_MESH;
-
-    GRID_LOOP(x, y) if (z_values[x][y] == HUGE_VALF) z_values[x][y] = NAN; // Restore NAN for HUGE_VALF marks
 
     TERN_(EXTENSIBLE_UI, ExtUI::onMeshUpdate(best.pos, ExtUI::G29_FINISH));
 
@@ -919,6 +918,8 @@ void unified_bed_leveling::adjust_mesh_to_mean(const bool cflag, const float off
     #endif
 
     EXIT_PROBE_MESH:
+
+    GRID_LOOP(x, y) if (z_values[x][y] == HUGE_VALF) z_values[x][y] = NAN; // Restore NAN for HUGE_VALF marks
 
     restore_ubl_active_state();
   }
@@ -941,10 +942,10 @@ void set_message_with_feedback(FSTR_P const fstr) {
   bool _click_and_hold(const clickFunc_t func=nullptr) {
     if (ui.button_pressed()) {
       ui.quick_feedback(false);         // Preserve button state for click-and-hold
-      const millis_t nxt = millis() + 1500UL;
+      const MTimeout hold_timer(1500);
       while (ui.button_pressed()) {     // Loop while the encoder is pressed. Uses hardware flag!
         marlin.idle();                  // idle, of course
-        if (ELAPSED(millis(), nxt)) {   // After 1.5 seconds
+        if (hold_timer.elapsed()) {     // After 1.5 seconds
           ui.quick_feedback();
           if (func) (*func)();
           ui.wait_for_release();
@@ -1213,8 +1214,10 @@ void set_message_with_feedback(FSTR_P const fstr) {
     LCD_MESSAGE(MSG_UBL_DONE_EDITING_MESH);
     SERIAL_ECHOLNPGM("Done Editing Mesh");
 
-    if (lcd_map_control)
-      ui.goto_screen(ubl_map_screen);
+    if (lcd_map_control) {
+      const xy_int8_t c = closest_indexes(pos);           // Return to the map on the same mesh point
+      ui.goto_screen(ubl_map_screen, (GRID_MAX_POINTS_X) * _MAX(c.y, 0) + _MAX(c.x, 0));
+    }
     else
       ui.return_to_status();
   }
@@ -1731,7 +1734,7 @@ void unified_bed_leveling::smart_fill_mesh() {
     }
 
     if (DEBUGGING(LEVELING)) {
-      rotation.debug(F("rotation matrix:\n"));
+      rotation.debug(F("rotation matrix:\n"), 7);
       DEBUG_ECHOLN(F("LSF Results A="), p_float_t(lsf_results.A, 7), F("  B="), p_float_t(lsf_results.B, 7), F("  D="), p_float_t(lsf_results.D, 7));
       DEBUG_DELAY(55);
       DEBUG_ECHOLN(F("bed plane normal = ["), p_float_t(normal.x, 7), C(','), p_float_t(normal.y, 7), C(','), p_float_t(normal.z, 7), C(']'));

@@ -802,11 +802,7 @@ void GcodeSuite::G425() {
 
   if (motion.homing_needed_error()) return;
 
-  #if ENABLED(EMI_MITIGATION) && ENABLED(NOZZLE_AS_PROBE)
-   enable_emi_pins(true);
-  #endif
-
-  TEMPORARY_BED_LEVELING_STATE(false);
+  TERN_(HAS_LEVELING, TEMPORARY_BED_LEVELING_STATE(false));
   motion.set_soft_endstop_loose(true);
 
   measurements_t m;
